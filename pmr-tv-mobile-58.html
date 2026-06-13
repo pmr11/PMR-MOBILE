@@ -1,0 +1,2496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>PMR TV</title>
+  
+  <!-- Premium Modern Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+  
+  <!-- HLS Player Library -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  
+  <!-- MPEG-TS (TS) Player Library -->
+  <script src="https://cdn.jsdelivr.net/npm/mpegts.js@latest/dist/mpegts.min.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #050811;
+      --bg-gradient: radial-gradient(circle at 50% 30%, #091224 0%, #03050a 100%);
+      --bg-panel: rgba(6, 9, 17, 0.95);
+      --bg-card: rgba(13, 20, 38, 0.6);
+      --accent-blue: #1A98FF;
+      --accent-cyan: #00f3ff;
+      --accent-purple: #9200ff;
+      --accent-pink: #ff0066;
+      --text-main: #ffffff;
+      --text-muted: #828aab;
+      --glow-shadow: 0 0 25px rgba(26, 152, 255, 0.45);
+      --border-focus: #ffffff;
+      --glass-blur: blur(30px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-dark);
+      background-image: var(--bg-gradient);
+      color: var(--text-main);
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Ambient Cyberpunk Backdrop */
+    .ambient-bg {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .ambient-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.14;
+      mix-blend-mode: screen;
+      pointer-events: none;
+      animation: ambientMotion 25s infinite alternate ease-in-out;
+    }
+
+    .blob-1 { width: 300px; height: 300px; background: var(--accent-blue); top: -5%; left: -10%; }
+    .blob-2 { width: 400px; height: 400px; background: var(--accent-purple); bottom: -10%; right: -5%; animation-delay: -7s; }
+    
+    @keyframes ambientMotion {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(45px, -45px) scale(1.15); }
+    }
+
+    /* Startup Animation Screen */
+    .tv-init-loader {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: #030509;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .init-logo-wrap {
+      text-align: center;
+      transform: scale(0.95);
+    }
+
+    .init-brand-logo {
+      width: 90px;
+      height: 90px;
+      object-fit: contain;
+      margin: 0 auto 20px auto;
+      display: block;
+      filter: drop-shadow(0 0 20px rgba(26, 152, 255, 0.5));
+      animation: logoPulse 3s infinite alternate ease-in-out;
+    }
+
+    .welcome-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      background: linear-gradient(135deg, #ffffff 0%, var(--accent-blue) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .init-tagline {
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 30px;
+    }
+
+    .loader-ring {
+      width: 40px;
+      height: 40px;
+      border: 3px solid rgba(26, 152, 255, 0.1);
+      border-radius: 50%;
+      border-top-color: var(--accent-blue);
+      animation: ringRotate 1s infinite linear;
+    }
+
+    @keyframes ringRotate { 100% { transform: rotate(360deg); } }
+    @keyframes logoPulse {
+      0% { transform: scale(1); filter: drop-shadow(0 0 12px rgba(26,152,255,0.3)); }
+      100% { transform: scale(1.05); filter: drop-shadow(0 0 25px rgba(26,152,255,0.6)); }
+    }
+
+    /* Core Responsive App Wrapper */
+    .mobile-app-shell {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    /* Header Bar */
+    .app-header {
+      height: 60px;
+      padding: 0 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      background: rgba(3, 5, 10, 0.85);
+      backdrop-filter: var(--glass-blur);
+      z-index: 5;
+    }
+
+    .brand-title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 1px;
+      color: #fff;
+    }
+
+    .brand-title span {
+      color: var(--accent-blue);
+      font-weight: 700;
+      font-size: 11px;
+      margin-left: 4px;
+    }
+
+    .header-clock {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      color: var(--accent-blue);
+      background: rgba(26, 152, 255, 0.1);
+      border: 1px solid rgba(26, 152, 255, 0.2);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    /* Premium Swipable Category Pill Navigation */
+    .mobile-top-nav-bar {
+      height: 54px;
+      background: rgba(6, 9, 17, 0.9);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      gap: 10px;
+      padding: 6px 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      z-index: 10;
+      backdrop-filter: var(--glass-blur);
+    }
+
+    .mobile-top-nav-bar::-webkit-scrollbar { display: none; }
+
+    .nav-bubble-pill {
+      white-space: nowrap;
+      padding: 0 16px;
+      height: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      gap: 6px;
+      transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .nav-bubble-pill.active {
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-purple) 100%);
+      border-color: var(--accent-blue);
+      box-shadow: 0 4px 15px rgba(26, 152, 255, 0.35);
+      transform: scale(1.02);
+    }
+
+    /* Hidden Bottom Navigation */
+    .mobile-bottom-nav {
+      display: none !important;
+    }
+
+    /* Viewport Area with strict scrolling parameters to stop cutoffs */
+    .main-viewport {
+      flex: 1;
+      height: calc(100vh - 114px);
+      height: calc(100dvh - 114px);
+      overflow-y: auto;
+      padding: 12px 12px 130px 12px; /* Bottom padding accounts for mobile browser address bars */
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      box-sizing: border-box;
+    }
+
+    .main-viewport::-webkit-scrollbar { display: none; }
+
+    /* Portrait Widescreen Highlights Hero Area */
+    .mobile-hero-banner {
+      width: 100%;
+      min-height: 180px;
+      height: 24vh;
+      max-height: 220px;
+      border-radius: 14px;
+      overflow: hidden;
+      position: relative;
+      background: linear-gradient(180deg, rgba(3, 5, 10, 0.2) 0%, rgba(3, 5, 10, 0.95) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 16px;
+      margin-bottom: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .hero-bg-graphics {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      opacity: 0.35;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-badge {
+      align-self: flex-start;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: var(--accent-cyan);
+      background: rgba(0, 243, 255, 0.15);
+      border: 1px solid rgba(0, 243, 255, 0.3);
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+
+    .hero-title {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.3;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+
+    .hero-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .hero-meta-pill {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.25s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent-blue);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    /* Shelf Layout Blocks */
+    .shelf-section {
+      margin-bottom: 20px;
+    }
+
+    .shelf-header {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+
+    .shelf-horizontal-track {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      scroll-behavior: smooth;
+      padding-bottom: 8px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .shelf-horizontal-track::-webkit-scrollbar { display: none; }
+
+    /* Widescreen Touch Match Cards */
+    .match-card {
+      flex: 0 0 145px;
+      height: 95px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .match-card.live-active {
+      border-color: var(--accent-pink);
+    }
+
+    .match-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-badge {
+      font-size: 8px;
+      font-weight: 800;
+      background: rgba(0, 0, 0, 0.5);
+      color: #fff;
+      padding: 2px 5px;
+      border-radius: 3px;
+      text-transform: uppercase;
+    }
+
+    .live-active .card-badge {
+      background: var(--accent-pink) !important;
+    }
+
+    .match-visuals {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 6px 0;
+    }
+
+    .card-flag {
+      width: 28px;
+      height: 18px;
+      object-fit: cover;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .vs-text {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 8px;
+      font-weight: 900;
+      color: var(--text-muted);
+    }
+
+    .card-meta-title {
+      font-size: 9.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #fff;
+    }
+
+    .card-meta-time {
+      font-size: 8px;
+      color: var(--text-muted);
+    }
+
+    /* Fixed: Eye-catching compact 1:1 format for shelf channels */
+    .shelf-horizontal-track .channel-card {
+      flex: 0 0 72px;
+      width: 72px;
+      height: 72px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1.5px solid rgba(255, 255, 255, 0.04);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      box-sizing: border-box;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+      position: relative;
+    }
+
+    .shelf-horizontal-track .channel-card:active {
+      transform: scale(0.95);
+      border-color: var(--accent-blue);
+    }
+
+    .shelf-horizontal-track .channel-logo-container {
+      width: 28px;
+      height: 28px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .shelf-horizontal-track .channel-logo-container img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+
+    .shelf-horizontal-track .channel-title {
+      font-size: 8px;
+      font-weight: 700;
+      color: var(--text-main);
+      text-align: center;
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Circular Country/Team Filters */
+    .circle-card {
+      flex: 0 0 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .circle-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .circle-card.active {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 12px rgba(26, 152, 255, 0.4);
+    }
+
+    /* Grid Layout Containers */
+    .mobile-grid-container {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .mobile-grid-container.active {
+      display: flex;
+    }
+
+    .search-input-wrap {
+      margin-bottom: 16px;
+      width: 100%;
+      max-width: 480px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 40px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 0 16px;
+      color: #fff;
+      font-size: 12px;
+    }
+
+    /* Premium Balanced 3-Column Channel Grid Layout ("Sweet Spot" Optimized) */
+    .mobile-channels-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      padding: 4px 4px 120px 4px;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      box-sizing: border-box;
+    }
+
+    .mobile-channels-grid .channel-card {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      height: auto;
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, rgba(13, 20, 38, 0.6) 0%, rgba(6, 9, 17, 0.8) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 10px 6px;
+      box-sizing: border-box;
+      transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mobile-channels-grid .channel-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(26, 152, 255, 0.3), transparent);
+    }
+
+    .mobile-channels-grid .channel-card:active {
+      transform: scale(0.95);
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 15px rgba(26, 152, 255, 0.3);
+      background: rgba(13, 20, 38, 0.8);
+    }
+
+    .mobile-channels-grid .channel-logo-container {
+      width: 36px;
+      height: 36px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.3));
+    }
+
+    .mobile-channels-grid .channel-logo-container img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 6px;
+    }
+
+    .mobile-channels-grid .channel-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-main);
+      text-align: center;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      white-space: normal;
+      width: 100%;
+      padding: 0 2px;
+    }
+
+    /* Direct Corner Star Button styling for quick toggling */
+    .fav-star-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(3, 5, 10, 0.75);
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+      font-size: 10px;
+      cursor: pointer;
+      z-index: 25;
+      transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .fav-star-btn:active {
+      transform: scale(0.8);
+    }
+
+    .fav-star-btn.is-fav {
+      color: #ffb800;
+      background: rgba(255, 184, 0, 0.15);
+      border-color: rgba(255, 184, 0, 0.4);
+      text-shadow: 0 0 4px rgba(255, 184, 0, 0.6);
+    }
+
+    /* Countdown Micro Animations */
+    @keyframes pulseTimer {
+      0% { opacity: 0.3; transform: scale(0.9); }
+      100% { opacity: 1; transform: scale(1.1); }
+    }
+
+    /* Full-Screen Video Canvas Overlay */
+    .tv-player-view {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      z-index: 99999;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .tv-player-view.active {
+      display: flex;
+    }
+
+    /* Mobile Stream Proportional Locks */
+    .tv-video-element, .tv-video-iframe {
+      width: 100% !important;
+      height: auto !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      aspect-ratio: 16 / 9;
+      object-fit: contain !important;
+      background-color: #000;
+      border: none;
+      display: block;
+      transition: object-fit 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tv-player-hud-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5); /* translucent overlay backdrop blur */
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      z-index: 10;
+    }
+
+    .tv-player-hud-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Premium Sliding Animation Blocks for Netflix-style Experience */
+    .hud-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      transform: translateY(-40px);
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .tv-player-hud-overlay.visible .hud-top-bar {
+      transform: translateY(0);
+    }
+
+    .hud-stream-details {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: opacity 0.3s ease;
+    }
+
+    .hud-title {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .hud-meta {
+      font-size: 10px;
+      color: var(--accent-blue);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .hud-close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+      border: none;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .hud-bottom-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      transform: translateY(40px);
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+    }
+    .tv-player-hud-overlay.visible .hud-bottom-bar {
+      transform: translateY(0);
+    }
+
+    .hud-live-indicator {
+      font-size: 9px;
+      font-weight: 800;
+      background: var(--accent-pink);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    .hud-server-select {
+      background: rgba(13, 20, 38, 0.85);
+      border: 1px solid rgba(26, 152, 255, 0.3);
+      color: #fff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(26, 152, 255, 0.15);
+      cursor: pointer;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-server-select:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
+    }
+
+    /* Buffer Glass screen overlays */
+    .player-loader-glass {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.95);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9;
+      gap: 12px;
+    }
+
+    .loader-text {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--accent-blue);
+    }
+
+    /* Netflix/YouTube Custom HUD controls */
+    .hud-action-btn {
+      background: rgba(13, 20, 38, 0.8);
+      border: 1px solid rgba(26, 152, 255, 0.25);
+      color: #fff;
+      font-size: 11px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'Orbitron', sans-serif;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 0 10px rgba(26, 152, 255, 0.1);
+    }
+    .hud-action-btn:active, .hud-action-btn.is-active {
+      background: var(--accent-blue);
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 15px rgba(26, 152, 255, 0.45);
+    }
+    .hud-round-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(13, 20, 38, 0.85);
+      border: 1.5px solid rgba(26, 152, 255, 0.25);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+    }
+    .hud-round-btn:active {
+      transform: scale(0.9);
+      background: var(--accent-blue);
+      border-color: var(--accent-cyan);
+      box-shadow: var(--glow-shadow);
+    }
+    .player-progress-container {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 3px;
+      position: relative;
+      cursor: pointer;
+      transition: height 0.15s ease;
+    }
+    .player-progress-container:hover {
+      height: 8px;
+    }
+    .player-progress-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-blue) 0%, var(--accent-cyan) 100%);
+      border-radius: 3px;
+      position: relative;
+    }
+    .player-progress-bar::after {
+      content: '';
+      position: absolute;
+      right: -4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 10px;
+      height: 10px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--accent-cyan);
+    }
+
+    /* Transitioning Center control states */
+    .hud-center-controls {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.9) !important;
+      transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+    .tv-player-hud-overlay.visible .hud-center-controls {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1) !important;
+    }
+
+    #player-hud-overlay.locked-layout .hud-stream-details,
+    #player-hud-overlay.locked-layout #player-hud-server-selector,
+    #player-hud-overlay.locked-layout #hud-aspect-btn,
+    #player-hud-overlay.locked-layout #hud-close-btn,
+    #player-hud-overlay.locked-layout #hud-center-controls,
+    #player-hud-overlay.locked-layout #hud-bottom-bar {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    #player-hud-overlay.locked-layout #hud-lock-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 100000;
+      background: rgba(255, 0, 102, 0.3) !important;
+      border-color: var(--accent-pink) !important;
+      box-shadow: 0 0 15px var(--accent-pink) !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient Particles -->
+  <div class="ambient-bg">
+    <div class="ambient-blob blob-1"></div>
+    <div class="ambient-blob blob-2"></div>
+  </div>
+
+  <div class="mobile-app-shell">
+
+    <!-- Loading Animation Screen -->
+    <div id="tv-init-loader" class="tv-init-loader">
+      <div class="init-logo-wrap">
+        <img src="pmrishere-logo.png" alt="PMRisHERE Logo" class="init-brand-logo">
+        <div class="welcome-title">WELCOME TO PMR TV</div>
+        <div id="loader-status" class="init-tagline">SOUMIVERSE | PMRisHERE</div>
+        <div class="loader-ring" style="margin: 0 auto 16px auto;"></div>
+        
+        <!-- Loading Progress Info Inside Loader Panel -->
+        <div id="loader-progress-info" style="font-size: 9px; font-family: 'Orbitron', sans-serif; letter-spacing: 1px; color: var(--accent-blue);">
+          Initializing Priority Channels...
+        </div>
+      </div>
+    </div>
+
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand-title">PMRisHERE <span>SOUMIVERSE</span></div>
+      <div id="tv-clock" class="header-clock">00:00:00 AM</div>
+    </header>
+
+    <!-- Top Horizontal Categories Row -->
+    <div class="mobile-top-nav-bar" id="pills-scroll-track">
+      <span class="nav-bubble-pill active" onclick="navigateTab('home', this)">🌌 Home</span>
+      <span class="nav-bubble-pill" onclick="navigateTab('favorites', this)">⭐ Favourites</span>
+      <span class="nav-bubble-pill" onclick="navigateTab('all', this)">📺 Live TV</span>
+      <span class="nav-bubble-pill" onclick="navigateTab('fifaspecial', this)">🏆 FIFA SPECIAL</span>
+      <span class="nav-bubble-pill" onclick="navigateTab('kdrama', this)">🇰🇷 Special</span>
+      <span class="nav-bubble-pill" onclick="navigateTab('Kids', this)">🧸 Kids</span>
+      <span class="nav-bubble-pill" onclick="navigateTab('Sports', this)">⚽ Sports</span>
+      <span class="nav-bubble-pill" onclick="navigateTab('News', this)">📰 News</span>
+      <span class="nav-bubble-pill" onclick="navigateTab('Movies', this)">🍿 Movies</span>
+      <span class="nav-bubble-pill" onclick="navigateTab('Entertainment', this)">🎭 Entertainment</span>
+      <span class="nav-bubble-pill" onclick="navigateTab('search', this)">🔍 Search</span>
+    </div>
+
+    <!-- VIEWPORT 1: MAIN HOME SCREEN -->
+    <div id="tv-view-home" class="main-viewport" style="display: block;">
+      
+      <!-- Interactive Dynamic Highlight Card -->
+      <section class="mobile-hero-banner" id="hero-banner-mount">
+        <div class="hero-bg-graphics" id="hero-graphics-mount">
+          <!-- Populated dynamically -->
+        </div>
+        <div class="hero-content">
+          <span class="hero-badge" id="hero-badge">UPCOMING</span>
+          
+          <!-- Countdown Timer HUD -->
+          <div id="hero-countdown-wrap" style="display: none; font-family: 'Orbitron', sans-serif; font-size: 13px; color: var(--accent-cyan); font-weight: 800; margin-bottom: 8px; letter-spacing: 1px; text-shadow: 0 0 10px rgba(0, 243, 255, 0.45); display: flex; align-items: center; gap: 6px;">
+            <span class="countdown-pulse" style="display: inline-block; width: 6px; height: 6px; background: var(--accent-cyan); border-radius: 50%; box-shadow: 0 0 8px var(--accent-cyan); animation: pulseTimer 1s infinite alternate;"></span>
+            STARTS IN: <span id="hero-countdown-timer">00:00:00</span>
+          </div>
+
+          <h2 class="hero-title" id="hero-title">Mexico vs. South Africa</h2>
+          <div class="hero-meta" id="hero-metadata">
+            <span class="hero-meta-pill">World Cup</span>
+            <span id="hero-meta-time">Jun 12, 2026 01:00 BDT</span>
+          </div>
+          <div class="hero-actions">
+            <button id="hero-primary-btn" class="action-btn btn-primary">Watch Live</button>
+            <button id="hero-secondary-btn" class="action-btn btn-secondary">Add Favorite</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SHELF 1: TODAY'S LIVE & UPCOMING MATCHES -->
+      <section class="shelf-section">
+        <h3 class="shelf-header">Live and Upcoming Events</h3>
+        <div class="shelf-horizontal-track" id="shelf-matches-mount">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- SHELF 2: BROWSE BY TEAM SELECTORS -->
+      <section class="shelf-section">
+        <h3 class="shelf-header">Browse Fixtures By Team</h3>
+        <div class="shelf-horizontal-track" id="shelf-countries-mount">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- SHELF 3: PREMIUM HIGH-QUALITY SPORTS STREAMS -->
+      <section class="shelf-section">
+        <h3 class="shelf-header">Premium Sports Channels</h3>
+        <div class="shelf-horizontal-track" id="shelf-channels-mount">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+    </div>
+
+    <!-- VIEWPORT 2: ALL CHANNELS GRID BROWSER -->
+    <div id="tv-view-grid" class="main-viewport" style="display: none;">
+      <div class="mobile-grid-container active">
+        
+        <div class="search-input-wrap" id="search-input-wrapper-block" style="display: none;">
+          <input type="text" id="tv-search-field" class="search-input" placeholder="Type here to search channels..." oninput="handleTVSearch(this.value)">
+        </div>
+
+        <div class="mobile-channels-grid" id="channels-grid-mount">
+          <!-- Populated dynamically -->
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Background Loading Progress Bar -->
+    <div id="bg-loading-status-bar" style="position: absolute; bottom: 0; left: 0; width: 100%; height: 16px; background: rgba(5, 8, 17, 0.95); border-top: 1px solid rgba(255, 255, 255, 0.05); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 8.5px; font-family: 'Orbitron', sans-serif; color: var(--text-muted); z-index: 999; pointer-events: none; transition: opacity 0.5s ease;">
+      <span id="bg-loading-text">Priority feeds online</span>
+      <span id="bg-loading-percent">100%</span>
+    </div>
+
+  </div>
+
+  <!-- FULL SCREEN DYNAMIC TV PLAYER -->
+  <div id="tv-player-view" class="tv-player-view">
+    <div id="tv-player-loader" class="player-loader-glass">
+      <div class="loader-ring"></div>
+      <div class="loader-text">WAIT FOR 5 SECONDS, PLEASE</div>
+    </div>
+
+    <!-- Player Interactive HUD Overlay -->
+    <div class="tv-player-hud-overlay" id="player-hud-overlay">
+      <div class="hud-top-bar">
+        <div class="hud-stream-details">
+          <span class="hud-meta" id="player-hud-meta">LIVE FEED</span>
+          <h2 class="hud-title" id="player-hud-title">Channel Name</h2>
+        </div>
+        <div class="hud-top-actions" style="display: flex; align-items: center; gap: 10px;">
+          <select class="hud-server-select" id="player-hud-server-selector" onchange="switchTVPlayerServer(this.value)">
+            <!-- Options loaded dynamically -->
+          </select>
+          <button class="hud-action-btn" id="hud-aspect-btn" onclick="cycleAspectRatio()">📺 Fit</button>
+          <button class="hud-action-btn" id="hud-lock-btn" onclick="togglePlayerLock()">🔓 Lock</button>
+          <button class="hud-close-btn" id="hud-close-btn" onclick="closeTVPlayer()">✕</button>
+        </div>
+      </div>
+
+      <!-- Cyberpunk Premium Controls Center -->
+      <div class="hud-center-controls" id="hud-center-controls" style="display: flex; align-items: center; justify-content: center; gap: 40px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 15;">
+        <button class="hud-round-btn seek-btn" onclick="skipTime(-10)" title="Rewind 10s">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg>
+        </button>
+        <button class="hud-round-btn play-btn" id="hud-play-btn" onclick="togglePlayPause()" title="Play/Pause" style="width: 60px; height: 60px; background: rgba(26, 152, 255, 0.15); border-color: var(--accent-blue); box-shadow: var(--glow-shadow);">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28" id="play-pause-icon"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        </button>
+        <button class="hud-round-btn seek-btn" onclick="skipTime(10)" title="Fast Forward 10s">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>
+        </button>
+      </div>
+
+      <div class="hud-bottom-bar" id="hud-bottom-bar" style="width: 100%; display: flex; flex-direction: column; gap: 10px; transition: opacity 0.3s ease;">
+        <div class="player-progress-container" id="player-progress-container" onclick="handleProgressBarClick(event)">
+          <div class="player-progress-bar" id="player-progress-bar"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="hud-live-indicator">● LIVE</div>
+            <button class="hud-text-btn" id="hud-volume-btn" onclick="toggleMute()" style="background: none; border: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; outline: none; padding: 4px;">
+              <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18" id="volume-icon"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+            </button>
+          </div>
+          <div style="font-family: 'Orbitron', sans-serif; font-size: 10px; color: var(--text-muted);">
+            <span id="player-time-display">LIVE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <video id="tv-hls-player" class="tv-video-element" playsinline autoplay></video>
+    <iframe id="tv-yt-player" class="tv-video-iframe" allow="accelerometer; autoplay; clipboard-write; encrypted-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+  </div>
+
+  <script>
+    // System core playlists
+    const playlistUrls = [
+      'https://raw.githubusercontent.com/FunctionError/PiratesTv/main/combined_playlist.m3u',
+      'https://github.com/pmr11/pmr-ch2/blob/main/sorted_playlist.m3u',
+      'https://iptv-org.github.io/iptv/categories/animation.m3u',,
+      'https://github.com/pmr11/pmr-ch/blob/main/pmr-channel.m3u'
+    ];
+
+    // Core Premium Channels Database Definition (T Sports & PTV Sports added at the top index for extreme priority)
+    const premiumChannels = [
+      { 
+        id: "pmr-tv-hd", 
+        name: "PMR Sports (FIFA)", 
+        logo: "pmrishere-logo.png", 
+        group: "Sports", 
+        detectedCategory: "fifaspecial", 
+        detectedCountry: "Bangladesh", 
+        urls: [
+          { name: "Server 1", url: "https://1nyaler.streamhostingcdn.top/stream/32/index.m3u8" }
+
+        ] 
+      },
+
+            { 
+        id: "pmr-tv", 
+        name: "T Sports HD (FIFA-PMR)", 
+        logo: "pmrishere-logo.png", 
+        group: "Sports", 
+        detectedCategory: "fifaspecial", 
+        detectedCountry: "Bangladesh", 
+        urls: [
+          { name: "Server 1", url: "https://live1.asimxtech.online/tsports/index.m3u8" },
+          { name: "Server 2", url: "http://198.195.239.50:8095/tsports/index.m3u8" },
+          { name: "Server 3", url: "http://198.195.239.50:8095/tsports/tracks-v1a1/mono.m3u8" },
+          { name: "Server 4", url: "https://live4.asimxtech.online/tsports2/index.m3u8" },
+        ] 
+      },
+      { id: "ptv-hd-sports", name: "PTV SPORTS HD (FIFA-PMR)", logo: "https://assets.football-logos.cc/logos/tournaments/512x512/fifa-world-cup-2026--white.12f8795d.png", group: "Sports", detectedCategory: "fifaspecial", detectedCountry: "Pakistan", urls: [{ name: "Server 1", url: "https://live6.asimxtech.online/ptv/index.m3u8" }] },
+      { id: "cazee-tv-hd", name: "CAZE TV (FIFA-PMR)", logo: "https://assets.football-logos.cc/logos/tournaments/512x512/fifa-world-cup-2026--white.12f8795d.png", group: "Sports", detectedCategory: "fifaspecial", detectedCountry: "Brazil", urls: [{ name: "Server 1", url: "https://dfr80qz435crc.cloudfront.net/MNOP/Amagi/Caze/Caze_TV_BR/1080p-vtt/index.m3u8" }] },
+      
+      { id: "ch-bein-sport-2-fr", name: "Bein Sport 1 (FIFA-PMR)", logo: "https://assets.football-logos.cc/logos/tournaments/512x512/fifa-world-cup-2026--white.12f8795d.png", group: "Sports", detectedCategory: "fifaspecial", detectedCountry: "France", urls: [{ name: "Server 1", url: "https://lstv-cors-proxy.onrender.com/http://premiumtvs.space:80/live/1Aoen7elp5/IgMJ60tmAa/744517.ts" }] },
+      { id: "ch-bein-sport-2-fr", name: "Bein Sport 2 (FIFA-PMR)", logo: "https://assets.football-logos.cc/logos/tournaments/512x512/fifa-world-cup-2026--white.12f8795d.png", group: "Sports", detectedCategory: "fifaspecial", detectedCountry: "France", urls: [{ name: "Server 1", url: "https://lstv-cors-proxy.onrender.com/http://rgkkw.live:80/live/1Aoen7elp5/IgMJ60tmAa/744524.ts" }] },
+      { id: "ch-bein-sport-3-fr", name: "Bein Sport 3 (FIFA-PMR)", logo: "https://assets.football-logos.cc/logos/tournaments/512x512/fifa-world-cup-2026--white.12f8795d.png", group: "Sports", detectedCategory: "fifaspecial", detectedCountry: "France", urls: [{ name: "Server 1", url: "https://lstv-cors-proxy.onrender.com/http://rgkkw.live:80/live/1Aoen7elp5/IgMJ60tmAa/744525.ts" }] },
+      { id: "ch-bein-sport-4-fr", name: "Bein Sport 4 (FIFA-PMR)", logo: "https://assets.football-logos.cc/logos/tournaments/512x512/fifa-world-cup-2026--white.12f8795d.png", group: "Sports", detectedCategory: "fifaspecial", detectedCountry: "France", urls: [{ name: "Server 1", url: "https://lstv-cors-proxy.onrender.com/http://rgkkw.live:80/live/1Aoen7elp5/IgMJ60tmAa/744526.ts" }] },
+      { id: "ch-bein-sport-5-fr", name: "Bein Sport 5 (FIFA-PMR)", logo: "https://assets.football-logos.cc/logos/tournaments/512x512/fifa-world-cup-2026--white.12f8795d.png", group: "Sports", detectedCategory: "fifaspecial", detectedCountry: "France", urls: [{ name: "Server 1", url: "https://premiumtvs.space:80/live/1Aoen7elp5/IgMJ60tmAa/744527.ts" }] },
+      { 
+        id: "sport-v", 
+        name: "SportV (FIFA-PMR)", 
+        logo: "https://upload.wikimedia.org/wikipedia/commons/f/f6/Sporttv_logo.png", 
+        group: "Sports", 
+        detectedCategory: "fifaspecial", 
+        detectedCountry: "Portugal", 
+        urls: [
+          { name: "Server 1", url: "https://lstv-cors-proxy.onrender.com/http://rgkkw.live:80/live/1Aoen7elp5/IgMJ60tmAa/389140.ts" }
+        ] 
+      },
+      { 
+        id: "somoy-tv-hd", 
+        name: "Somoy TV HD (FIFA-PMR)", 
+        logo: "https://tstatic.akash-go.com/cms-ui/images/custom-content/1735560559088.png", 
+        group: "Sports", 
+        detectedCategory: "fifaspecial", 
+        detectedCountry: "Bangladesh", 
+        urls: [
+          { name: "Server 1", url: "https://lstv-cors-proxy.onrender.com/http://rgkkw.live:80/live/1Aoen7elp5/IgMJ60tmAa/422.ts" }
+        ] 
+      },
+      { 
+        id: "rakuten-viki", 
+        name: "Rakuten Viki", 
+        logo: "https://upload.wikimedia.org/wikipedia/commons/4/4e/Rakuten_Viki_2022.svg", 
+        group: "K-DRAMA SPECIAL", 
+        detectedCategory: "kdrama", 
+        detectedCountry: "South Korea", 
+        urls: [
+          { name: "Server 1", url: "https://fd18f1cadd404894a31a3362c5f319bd.mediatailor.us-east-1.amazonaws.com/v1/master/04fd913bb278d8775298c26fdca9d9841f37601f/RakutenTV-eu_RakutenViki-1/playlist.m3u8" }
+        ] 
+      }
+    ];
+
+    // Master Match Database containing all 104 matches (Redirected entirely to "pmr-tv")
+    const MASTER_MATCHES_DATABASE = [
+      { id: "m-1", sport: "football", type: "Group Stage", title: "🇲🇽 Mexico vs 🇿🇦 South Africa", desc: "Group Stage | Match #1", utcDate: "2026-06-11T19:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-2", sport: "football", type: "Group Stage", title: "🇰🇷 South Korea vs 🇨🇿 Czechia", desc: "Group Stage | Match #2", utcDate: "2026-06-12T02:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-3", sport: "football", type: "Group Stage", title: "🇨🇦 Canada vs 🇧🇦 Bosnia and Herzegovina", desc: "Group Stage | Match #3", utcDate: "2026-06-12T19:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-4", sport: "football", type: "Group Stage", title: "🇺🇸 USA vs 🇵🇾 Paraguay", desc: "Group Stage | Match #4", utcDate: "2026-06-13T01:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-5", sport: "football", type: "Group Stage", title: "🇶🇦 Qatar vs 🇨🇭 Switzerland", desc: "Group Stage | Match #5", utcDate: "2026-06-13T19:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-6", sport: "football", type: "Group Stage", title: "🇧🇷 Brazil vs 🇲🇦 Morocco", desc: "Group Stage | Match #6", utcDate: "2026-06-13T22:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-7", sport: "football", type: "Group Stage", title: "🇭🇹 Haiti vs \u200d󠁢\u200d󠁳\u200d󠁴\u200d󠁿 Scotland", desc: "Group Stage | Match #7", utcDate: "2026-06-14T01:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-8", sport: "football", type: "Group Stage", title: "🇦🇺 Australia vs 🇹🇷 Türkiye", desc: "Group Stage | Match #8", utcDate: "2026-06-14T04:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-9", sport: "football", type: "Group Stage", title: "🇩🇪 Germany vs 🇨🇼 Curaçao", desc: "Group Stage | Match #9", utcDate: "2026-06-14T17:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-10", sport: "football", type: "Group Stage", title: "🇳🇱 Netherlands vs 🇯🇵 Japan", desc: "Group Stage | Match #10", utcDate: "2026-06-14T20:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-11", sport: "football", type: "Group Stage", title: "🇨🇮 Ivory Coast vs 🇪🇨 Ecuador", desc: "Group Stage | Match #11", utcDate: "2026-06-14T23:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-12", sport: "football", type: "Group Stage", title: "🇸🇪 Sweden vs 🇹🇳 Tunisia", desc: "Group Stage | Match #12", utcDate: "2026-06-15T02:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-13", sport: "football", type: "Group Stage", title: "🇪🇸 Spain vs 🇨🇻 Cape Verde", desc: "Group Stage | Match #13", utcDate: "2026-06-15T16:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-14", sport: "football", type: "Group Stage", title: "🇧🇪 Belgium vs 🇪🇬 Egypt", desc: "Group Stage | Match #14", utcDate: "2026-06-15T19:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-15", sport: "football", type: "Group Stage", title: "🇸🇦 Saudi Arabia vs 🇺🇾 Uruguay", desc: "Group Stage | Match #15", utcDate: "2026-06-15T22:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-16", sport: "football", type: "Group Stage", title: "🇮🇷 Iran vs 🇳🇿 New Zealand", desc: "Group Stage | Match #16", utcDate: "2026-06-16T01:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-17", sport: "football", type: "Group Stage", title: "🇫🇷 France vs 🇸🇳 Senegal", desc: "Group Stage | Match #17", utcDate: "2026-06-16T19:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-18", sport: "football", type: "Group Stage", title: "🇮راق Iraq vs 🇳🇴 Norway", desc: "Group Stage | Match #18", utcDate: "2026-06-16T22:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-19", sport: "football", type: "Group Stage", title: "🇦🇷 Argentina vs 🇩🇿 Algeria", desc: "Group Stage | Match #19", utcDate: "2026-06-17T01:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-20", sport: "football", type: "Group Stage", title: "🇦🇹 Austria vs 🇯🇴 Jordan", desc: "Group Stage | Match #20", utcDate: "2026-06-17T16:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-21", sport: "football", type: "Group Stage", title: "🇵🇹 Portugal vs 🇨🇩 DR Congo", desc: "Group Stage | Match #21", utcDate: "2026-06-17T17:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-22", sport: "football", type: "Group Stage", title: "\u200d󠁧\u200d󠁢\u200d󠁥\u200d󠁮\u200d󠁧\u200d󠁿 England vs 🇭🇷 Croatia", desc: "Group Stage | Match #22", utcDate: "2026-06-17T20:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-23", sport: "football", type: "Group Stage", title: "🇬🇭 Ghana vs 🇵🇦 Panama", desc: "Group Stage | Match #23", utcDate: "2026-06-17T23:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-24", sport: "football", type: "Group Stage", title: "🇺🇿 Uzbekistan vs 🇨🇴 Colombia", desc: "Group Stage | Match #24", utcDate: "2026-06-18T02:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-25", sport: "football", type: "Group Stage", title: "🇿🇦 South Africa vs 🇨zechia", desc: "Group Stage | Match #25", utcDate: "2026-06-18T16:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-26", sport: "football", type: "Group Stage", title: "🇨🇭 Switzerland vs 🇧🇦 Bosnia and Herzegovina", desc: "Group Stage | Match #26", utcDate: "2026-06-18T19:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-27", sport: "football", type: "Group Stage", title: "🇨🇦 Canada vs 🇶🇦 Qatar", desc: "Group Stage | Match #27", utcDate: "2026-06-18T22:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-28", sport: "football", type: "Group Stage", title: "🇲🇽 Mexico vs 🇰🇷 South Korea", desc: "Group Stage | Match #28", utcDate: "2026-06-19T01:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-29", sport: "football", type: "Group Stage", title: "🇺🇸 USA vs 🇦🇺 Australia", desc: "Group Stage | Match #29", utcDate: "2026-06-19T19:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-30", sport: "football", type: "Group Stage", title: "\u200d󠁢\u200d󠁳\u200d󠁴\u200d󠁿 Scotland vs 🇲🇦 Morocco", desc: "Group Stage | Match #30", utcDate: "2026-06-19T22:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-31", sport: "football", type: "Group Stage", title: "🇧🇷 Brazil vs 🇭🇹 Haiti", desc: "Group Stage | Match #31", utcDate: "2026-06-20T00:30:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-32", sport: "football", type: "Group Stage", title: "🇹🇷 Türkiye vs 🇵🇾 Paraguay", desc: "Group Stage | Match #32", utcDate: "2026-06-20T03:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-33", sport: "football", type: "Group Stage", title: "🇳🇱 Netherlands vs 🇸🇪 Sweden", desc: "Group Stage | Match #33", utcDate: "2026-06-20T17:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-34", sport: "football", type: "Group Stage", title: "🇩🇪 Germany vs 🇨🇮 Ivory Coast", desc: "Group Stage | Match #34", utcDate: "2026-06-20T20:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-35", sport: "football", type: "Group Stage", title: "🇪🇨 Ecuador vs 🇨🇼 Curaçao", desc: "Group Stage | Match #35", utcDate: "2026-06-21T00:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-36", sport: "football", type: "Group Stage", title: "🇹🇳 Tunisia vs 🇳🇱 Netherlands", desc: "Group Stage | Match #36", utcDate: "2026-06-21T04:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-37", sport: "football", type: "Group Stage", title: "🇪🇸 Spain vs 🇸🇦 Saudi Arabia", desc: "Group Stage | Match #37", utcDate: "2026-06-21T16:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-38", sport: "football", type: "Group Stage", title: "🇧🇪 Belgium vs 🇮🇷 Iran", desc: "Group Stage | Match #38", utcDate: "2026-06-21T19:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-39", sport: "football", type: "🇺🇾 Uruguay vs 🇨🇻 Cape Verde", desc: "Group Stage | Match #39", utcDate: "2026-06-21T22:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-40", sport: "football", type: "Group Stage", title: "🇳🇿 New Zealand vs 🇪🇬 Egypt", desc: "Group Stage | Match #40", utcDate: "2026-06-22T01:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-41", sport: "football", type: "Group Stage", title: "🇦🇷 Argentina vs 🇦🇹 Austria", desc: "Group Stage | Match #41", utcDate: "2026-06-22T17:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-42", sport: "football", type: "Group Stage", title: "🇫🇷 France vs 🇮🇶 Iraq", desc: "Group Stage | Match #42", utcDate: "2026-06-22T21:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-43", sport: "football", type: "Group Stage", title: "🇳🇴 Norway vs 🇸🇳 Senegal", desc: "Group Stage | Match #43", utcDate: "2026-06-23T00:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-44", sport: "football", type: "Group Stage", title: "🇯🇴 Jordan vs 🇩🇿 Algeria", desc: "Group Stage | Match #44", utcDate: "2026-06-23T03:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-45", sport: "football", type: "Group Stage", title: "🇵🇹 Portugal vs 🇺🇿 Uzbekistan", desc: "Group Stage | Match #45", utcDate: "2026-06-23T17:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-46", sport: "football", type: "Group Stage", title: "\u200d󠁧\u200d󠁢\u200d󠁥\u200d󠁮\u200d󠁧\u200d󠁿 England vs 🇬🇭 Ghana", desc: "Group Stage | Match #46", utcDate: "2026-06-23T20:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-47", sport: "football", type: "Group Stage", title: "🇵🇦 Panama vs 🇭🇷 Croatia", desc: "Group Stage | Match #47", utcDate: "2026-06-23T23:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-48", sport: "football", type: "Group Stage", title: "🇨🇴 Colombia vs 🇨🇩 DR Congo", desc: "Group Stage | Match #48", utcDate: "2026-06-24T02:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-49", sport: "football", type: "Group Stage", title: "🇨🇦 Canada vs 🇨🇭 Switzerland", desc: "Group Stage | Match #49", utcDate: "2026-06-24T19:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-50", sport: "football", type: "Group Stage", title: "🇶🇦 Qatar vs 🇧🇦 Bosnia and Herzegovina", desc: "Group Stage | Match #50", utcDate: "2026-06-24T19:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-51", sport: "football", type: "Group Stage", title: "🇲🇦 Morocco vs 🇭🇹 Haiti", desc: "Group Stage | Match #51", utcDate: "2026-06-24T22:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-52", sport: "football", type: "Group Stage", title: "\u200d󠁧\u200d󠁢\u200d󠁳\u200d󠁴\u200d󠁿 Scotland vs 🇧🇷 Brazil", desc: "Group Stage | Match #52", utcDate: "2026-06-24T22:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-53", sport: "football", type: "Group Stage", title: "🇰🇷 South Korea vs 🇿🇦 South Africa", desc: "Group Stage | Match #53", utcDate: "2026-06-25T01:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-54", sport: "football", type: "Group Stage", title: "🇲🇽 Mexico vs 🇨🇿 Czechia", desc: "Group Stage | Match #54", utcDate: "2026-06-25T01:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-55", sport: "football", type: "Group Stage", title: "🇨🇼 Curaçao vs 🇨🇮 Ivory Coast", desc: "Group Stage | Match #55", utcDate: "2026-06-25T20:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-56", sport: "football", type: "Group Stage", title: "🇪🇨 Ecuador vs 🇩🇪 Germany", desc: "Group Stage | Match #56", utcDate: "2026-06-25T20:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-57", sport: "football", type: "Group Stage", title: "🇹🇳 Tunisia vs 🇳🇱 Netherlands", desc: "Group Stage | Match #57", utcDate: "2026-06-25T23:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-58", sport: "football", type: "Group Stage", title: "🇯🇵 Japan vs 🇸🇪 Sweden", desc: "Group Stage | Match #58", utcDate: "2026-06-25T23:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-59", sport: "football", type: "🇺🇸 USA vs 🇹🇷 Türkiye", desc: "Group Stage | Match #59", utcDate: "2026-06-26T02:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-60", sport: "football", type: "Group Stage", title: "🇵🇾 Paraguay vs 🇦🇺 Australia", desc: "Group Stage | Match #60", utcDate: "2026-06-26T02:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-61", sport: "football", type: "Group Stage", title: "🇳🇴 Norway vs 🇫🇷 France", desc: "Group Stage | Match #61", utcDate: "2026-06-26T19:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-62", sport: "football", type: "Group Stage", title: "🇸🇳 Senegal vs 🇮🇶 Iraq", desc: "Group Stage | Match #62", utcDate: "2026-06-26T19:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-63", sport: "football", type: "🇺🇾 Uruguay vs 🇪🇸 Spain", desc: "Group Stage | Match #63", utcDate: "2026-06-27T00:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-64", sport: "football", type: "Group Stage", title: "🇨🇻 Cape Verde vs 🇸🇦 Saudi Arabia", desc: "Group Stage | Match #64", utcDate: "2026-06-27T00:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-65", sport: "football", type: "🇳🇿 New Zealand vs 🇧🇪 Belgium", desc: "Group Stage | Match #65", utcDate: "2026-06-27T03:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-66", sport: "football", type: "Group Stage", title: "🇪🇬 Egypt vs 🇮🇷 Iran", desc: "Group Stage | Match #66", utcDate: "2026-06-27T03:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-67", sport: "football", type: "Group Stage", title: "🇵🇦 Panama vs \u200d England", desc: "Group Stage | Match #67", utcDate: "2026-06-27T21:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-68", sport: "football", type: "Group Stage", title: "🇭🇷 Croatia vs 🇬🇭 Ghana", desc: "Group Stage | Match #68", utcDate: "2026-06-27T21:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-69", sport: "football", type: "🇨🇴 Colombia vs 🇵🇹 Portugal", desc: "Group Stage | Match #69", utcDate: "2026-06-27T23:30:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-70", sport: "football", type: "Group Stage", title: "🇺🇿 Uzbekistan vs 🇨🇩 DR Congo", desc: "Group Stage | Match #70", utcDate: "2026-06-27T23:30:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-71", sport: "football", type: "🇲🇽 Jordan vs 🇦🇷 Argentina", desc: "Group Stage | Match #71", utcDate: "2026-06-28T02:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-72", sport: "football", type: "Group Stage", title: "🇩🇿 Algeria vs 🇦🇹 Austria", desc: "Group Stage | Match #72", utcDate: "2026-06-28T02:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-73", sport: "football", type: "Round of 32", title: "Group A R/U vs Group B R/U", desc: "Round of 32 | Match #73", utcDate: "2026-06-28T19:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-74", sport: "football", type: "Round of 32", title: "Group C Winners vs Group F R/U", desc: "Round of 32 | Match #74", utcDate: "2026-06-30T17:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-75", sport: "football", type: "Round of 32", title: "Group E Winners vs Best 3rd", desc: "Round of 32 | Match #75", utcDate: "2026-06-29T20:30:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-76", sport: "football", type: "Round of 32", title: "Group F Winners vs Group C R/U", desc: "Round of 32 | Match #76", utcDate: "2026-06-30T01:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-77", sport: "football", type: "Round of 32", title: "Group E R/U vs Group I R/U", desc: "Round of 32 | Match #77", utcDate: "2026-07-01T17:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-78", sport: "football", type: "Round of 32", title: "Group I Winners vs Best 3rd", desc: "Round of 32 | Match #78", utcDate: "2026-06-30T21:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-79", sport: "football", type: "Round of 32", title: "Group A Winners vs Best 3rd", desc: "Round of 32 | Match #79", utcDate: "2026-07-01T01:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-80", sport: "football", type: "Round of 32", title: "Group L Winners vs Best 3rd", desc: "Round of 32 | Match #80", utcDate: "2026-07-02T16:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-81", sport: "football", type: "Group G Winners vs Best 3rd", desc: "Round of 32 | Match #81", utcDate: "2026-07-01T20:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-82", sport: "football", type: "Round of 32", title: "Group D Winners vs Best 3rd", desc: "Round of 32 | Match #82", utcDate: "2026-07-02T00:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-83", sport: "football", type: "Round of 32", title: "Group H Winners vs Group J R/U", desc: "Round of 32 | Match #83", utcDate: "2026-07-02T19:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-84", sport: "football", type: "Round of 32", title: "Group K R/U vs Group L R/U", desc: "Round of 32 | Match #84", utcDate: "2026-07-02T23:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-85", sport: "football", type: "Round of 32", title: "Group B Winners vs Best 3rd", desc: "Round of 32 | Match #85", utcDate: "2026-07-03T03:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-86", sport: "football", type: "Round of 32", title: "Group D R/U vs Group G R/U", desc: "Round of 32 | Match #86", utcDate: "2026-07-04T06:00:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-87", sport: "football", type: "Round of 32", title: "Group J Winners vs Group H R/U", desc: "Round of 32 | Match #87", utcDate: "2026-07-04T10:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-88", sport: "football", type: "Round of 32", title: "Group K Winners vs Best 3rd", desc: "Round of 32 | Match #88", utcDate: "2026-07-04T13:30:00Z", targetCh: "pmr-tv", high: false },
+      { id: "m-89", sport: "football", type: "Round of 16", title: "Round of 16 Match #1", desc: "Round of 16 | Match #89", utcDate: "2026-07-05T17:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-90", sport: "football", type: "Round of 16", title: "Round of 16 Match #2", desc: "Round of 16 | Match #90", utcDate: "2026-07-04T21:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-91", sport: "football", type: "Round of 16", title: "Round of 16 Match #3", desc: "Round of 16 | Match #91", utcDate: "2026-07-05T20:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-92", sport: "football", type: "Round of 16", title: "Round of 16 Match #4", desc: "Round of 16 | Match #92", utcDate: "2026-07-06T00:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-93", sport: "football", type: "Round of 16", title: "Round of 16 Match #5", desc: "Round of 16 | Match #93", utcDate: "2026-07-06T19:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-94", sport: "football", type: "Round of 16", title: "Round of 16 Match #6", desc: "Round of 16 | Match #94", utcDate: "2026-07-06T21:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-95", sport: "football", type: "Round of 16", title: "Round of 16 Match #7", desc: "Round of 16 | Match #95", utcDate: "2026-07-08T16:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-96", sport: "football", type: "Round of 16", title: "Round of 16 Match #8", desc: "Round of 16 | Match #96", utcDate: "2026-07-07T20:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-97", sport: "football", type: "Quarterfinals", title: "Quarterfinal 1", desc: "Quarterfinals | Match #97", utcDate: "2026-07-09T20:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-98", sport: "football", type: "Quarterfinals", title: "Quarterfinal 2", desc: "Quarterfinals | Match #98", utcDate: "2026-07-10T19:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-99", sport: "football", type: "Quarterfinals", title: "Quarterfinal 3", desc: "Quarterfinals | Match #99", utcDate: "2026-07-11T21:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-100", sport: "football", type: "Quarterfinals", title: "Quarterfinal 4", desc: "Quarterfinals | Match #100", utcDate: "2026-07-12T01:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-101", sport: "football", type: "Semifinals", title: "Semifinal 1", desc: "Semifinals | Match #101", utcDate: "2026-07-14T19:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-102", sport: "football", type: "Semifinals", title: "Semifinal 2", desc: "Semifinals | Match #102", utcDate: "2026-07-15T19:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-103", sport: "football", type: "Third-Place Game", title: "3rd Place Match", desc: "Third-Place Game | Match #103", utcDate: "2026-07-18T21:00:00Z", targetCh: "pmr-tv", high: true },
+      { id: "m-104", sport: "football", type: "The Final", title: "🏆 World Cup Final", desc: "The Final | Match #104", utcDate: "2026-07-19T19:00:00Z", targetCh: "pmr-tv", high: true }
+    ];
+
+    // Country flags mapper dataset
+    const countryCodes = {
+      "mexico": "mx", "south africa": "za", "south korea": "kr", "czechia": "cz", "canada": "ca",
+      "bosnia and herzegovina": "ba", "usa": "us", "paraguay": "py", "qatar": "qa", "switzerland": "ch",
+      "brazil": "br", "morocco": "ma", "haiti": "ht", "scotland": "gb-sct", "australia": "au",
+      "türkiye": "tr", "germany": "de", "curaçao": "cw", "netherlands": "nl", "japan": "jp",
+      "ivory coast": "ci", "ecuador": "ec", "tunisia": "tn", "sweden": "se", "spain": "es",
+      "cape verde": "cv", "belgium": "be", "egypt": "eg", "saudi arabia": "sa", "uruguay": "uy",
+      "iran": "ir", "new zealand": "nz", "france": "fr", "senegal": "sn", "iraq": "iq",
+      "norway": "no", "argentina": "ar", "algeria": "dz", "austria": "at", "jordan": "jo",
+      "portugal": "pt", "dr congo": "cd", "croatia": "hr", "england": "gb-eng", "ghana": "gh",
+      "panama": "pa", "uzbekistan": "uz", "colombia": "co", "bangladesh": "bd", "pakistan": "pk"
+    };
+
+    // Global Mobile States (Initialized instantly with premium channels as pre-loaded assets)
+    let allChannels = [...premiumChannels];
+    let favorites = JSON.parse(localStorage.getItem('pmr_favs_v2')) || [];
+    let activeView = 'home'; 
+    let activeFilterCategory = 'all';
+    let activeSportsFilter = 'all';
+    let searchQuery = '';
+    let activeHeroMatchId = "m-1"; // Tracks currently showcased match in hero
+
+    // Initial Setup
+    window.addEventListener('DOMContentLoaded', () => {
+      window.history.pushState({ page: 'app' }, '', '');
+      
+      // Setup ticking clock & realtime countdown interval loop
+      setInterval(updateClockAndCountdowns, 1000);
+      updateClockAndCountdowns(); 
+      
+      buildCircularFilters();
+
+      // Render priority channels before M3U operations execute
+      sortChannels();
+      renderTVShelves();
+      renderTVGrid();
+
+      fetchPlaylists();
+      
+      // Auto-focus the next valid match dynamically
+      const nextActiveMatch = MASTER_MATCHES_DATABASE.find(m => {
+        const stateObj = getMatchState(m);
+        return stateObj.state === 'LIVE' || stateObj.state === 'UPCOMING';
+      });
+
+      if (nextActiveMatch) {
+        updateHeroSection(nextActiveMatch);
+      } else if (allChannels.length > 0) {
+        updateHeroSectionWithChannel(allChannels[0]);
+      }
+    });
+
+    // Capture popstate events (Hardware Return keys)
+    window.addEventListener('popstate', (e) => {
+      if (document.getElementById('tv-player-view').classList.contains('active')) {
+        closeTVPlayer();
+        window.history.pushState({ page: 'app' }, '', '');
+      } else {
+        window.history.pushState({ page: 'app' }, '', '');
+      }
+    });
+
+    // Match state dynamic calculations
+    function getMatchState(match) {
+      const now = Date.now();
+      const start = Date.parse(match.utcDate);
+      const end = start + 7200000; // 2 hour average match duration
+
+      if (now < start) {
+        return { state: 'UPCOMING', diff: start - now };
+      } else if (now >= start && now <= end) {
+        return { state: 'LIVE', diff: 0 };
+      } else {
+        return { state: 'FINISHED', diff: 0 };
+      }
+    }
+
+    // Precise formatted timer converter
+    function formatCountdown(ms) {
+      if (ms <= 0) return "00:00:00";
+      const totalSecs = Math.floor(ms / 1000);
+      const secs = totalSecs % 60;
+      const totalMins = Math.floor(totalSecs / 60);
+      const mins = totalMins % 60;
+      const totalHours = Math.floor(totalMins / 60);
+      const hours = totalHours % 24;
+      const days = Math.floor(totalHours / 24);
+
+      const pad = (n) => String(n).padStart(2, '0');
+
+      if (days > 0) {
+        return `${days}d ${pad(hours)}h ${pad(mins)}m ${pad(secs)}s`;
+      }
+      return `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+    }
+
+    // Comprehensive 1-second update controller
+    function updateClockAndCountdowns() {
+      updateClock();
+      updateHeroCountdown();
+    }
+
+    // Time Clock display loop
+    function updateClock() {
+      const now = new Date();
+      let hrs = now.getHours();
+      const mins = String(now.getMinutes()).padStart(2, '0');
+      const secs = String(now.getSeconds()).padStart(2, '0');
+      const ampm = hrs >= 12 ? 'PM' : 'AM';
+      hrs = hrs % 12 || 12;
+      const hrsStr = String(hrs).padStart(2, '0');
+      document.getElementById('tv-clock').innerText = `${hrsStr}:${mins}:${secs} ${ampm}`;
+    }
+
+    // Updates Hero banner dynamic timer & UI badge styles
+    function updateHeroCountdown() {
+      if (!activeHeroMatchId) return;
+      const bannerMatch = MASTER_MATCHES_DATABASE.find(m => m.id === activeHeroMatchId);
+      if (!bannerMatch) return;
+
+      const stateObj = getMatchState(bannerMatch);
+      const badge = document.getElementById('hero-badge');
+      const countdownWrap = document.getElementById('hero-countdown-wrap');
+      const countdownTimer = document.getElementById('hero-countdown-timer');
+      const primaryBtn = document.getElementById('hero-primary-btn');
+
+      if (stateObj.state === 'FINISHED') {
+        const nextActiveMatch = MASTER_MATCHES_DATABASE.find(m => {
+          const s = getMatchState(m);
+          return s.state === 'LIVE' || s.state === 'UPCOMING';
+        });
+        if (nextActiveMatch) {
+          updateHeroSection(nextActiveMatch);
+        }
+        return;
+      }
+
+      if (stateObj.state === 'UPCOMING') {
+        badge.innerText = 'UPCOMING';
+        badge.style.background = 'rgba(0, 243, 255, 0.15)';
+        badge.style.borderColor = 'rgba(0, 243, 255, 0.3)';
+        badge.style.color = 'var(--accent-cyan)';
+        
+        if (countdownWrap && countdownTimer) {
+          countdownWrap.style.display = 'flex';
+          countdownTimer.innerText = formatCountdown(stateObj.diff);
+        }
+        if (primaryBtn) primaryBtn.innerText = 'View Channel';
+      } else if (stateObj.state === 'LIVE') {
+        badge.innerText = 'LIVE NOW';
+        badge.style.background = 'rgba(255, 0, 102, 0.2)';
+        badge.style.borderColor = 'var(--accent-pink)';
+        badge.style.color = 'var(--accent-pink)';
+        
+        if (countdownWrap) countdownWrap.style.display = 'none';
+        if (primaryBtn) primaryBtn.innerText = 'Watch Live';
+      } else {
+        badge.innerText = 'FINISHED';
+        badge.style.background = 'rgba(255, 255, 255, 0.05)';
+        badge.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+        badge.style.color = 'var(--text-muted)';
+        
+        if (countdownWrap) countdownWrap.style.display = 'none';
+        if (primaryBtn) primaryBtn.innerText = 'Show Over';
+      }
+    }
+
+    // Deterministic unique ID generator for non-premium channels using name and URL hash
+    function generateStableId(name, url) {
+      const input = (name + (url || '')).toLowerCase().replace(/[^a-z0-9]/g, '');
+      let hash = 0;
+      for (let i = 0; i < input.length; i++) {
+        const char = input.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & hash; // Convert to 32bit integer
+      }
+      return `ch-${Math.abs(hash).toString(16)}`;
+    }
+
+    // Direct star item handler with event stopPropagation wrapper
+    function toggleFavoriteDirect(event, id) {
+      event.stopPropagation(); // Stops playTVChannel or handleChannelCardTap triggers
+      const index = favorites.indexOf(id);
+      if (index === -1) {
+        favorites.push(id);
+      } else {
+        favorites.splice(index, 1);
+      }
+      localStorage.setItem('pmr_favs_v2', JSON.stringify(favorites));
+
+      // Sync primary Hero card favorite status label if needed
+      const heroSecBtn = document.getElementById('hero-secondary-btn');
+      if (heroSecBtn) {
+        const clickAttr = heroSecBtn.getAttribute('onclick');
+        if (clickAttr && clickAttr.includes(id)) {
+          heroSecBtn.innerText = favorites.includes(id) ? "Remove Favorite" : "Add Favorite";
+        }
+      }
+
+      // Re-render shelf lists and grid modules synchronously 
+      renderTVShelves();
+      renderTVGrid();
+    }
+
+    // Dynamic country flag url generation
+    function getFlagUrl(countryName) {
+      const clean = countryName.toLowerCase().replace(/[^a-z\s]/g, '').trim();
+      const code = countryCodes[clean];
+      if (code) {
+        return `https://flagcdn.com/w320/${code}.png`;
+      }
+      return 'pmrishere-logo.png';
+    }
+
+    // Safety title/type extractor
+    function getMatchTitle(match) {
+      return match.title || match.type || "TBD vs TBD";
+    }
+
+    // Match parser splitting text names and flags
+    function parseMatchTeams(match) {
+      const title = getMatchTitle(match);
+      const cleanTitle = title.replace(/[\uD83C][\uDDE6-\uDDFF][\uD83C][\uDDE6-\uDDFF]/g, '');
+      const parts = cleanTitle.split('vs');
+      const team1 = parts[0] ? parts[0].trim() : "TBD";
+      const team2 = parts[1] ? parts[1].trim() : "TBD";
+      return {
+        team1,
+        team2,
+        flag1: getFlagUrl(team1),
+        flag2: getFlagUrl(team2)
+      };
+    }
+
+    // Format ISO string to local BDT timezone BDT
+    function formatToBDT(utcString) {
+      const date = new Date(utcString);
+      const options = { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Dhaka' };
+      const formatted = date.toLocaleString('en-US', options); 
+      return formatted.replace(',', '') + ' BDT';
+    }
+
+    // Fetch dynamic feed playlists
+    async function fetchPlaylists() {
+      const progInfo = document.getElementById('loader-progress-info');
+      const bgText = document.getElementById('bg-loading-text');
+
+      if (progInfo) progInfo.innerText = "Loading all channels...";
+      if (bgText) bgText.innerText = "Loading...";
+
+      let combinedRawText = "";
+      for (let i = 0; i < playlistUrls.length; i++) {
+        const url = playlistUrls[i];
+        try {
+          const response = await fetch(url);
+          if (response.ok) combinedRawText += "\n" + await response.text();
+        } catch (err) {
+          console.warn(`Endpoint unreachable: ${url}`);
+        }
+      }
+      parsePlaylist(combinedRawText);
+    }
+
+    // Category detectors mapping specific identifiers
+    function detectCategory(name, group) {
+      const target = (name + " " + group).toLowerCase();
+      if (target.includes("fifa") || target.includes("t sports") || target.includes("t-sports")) {
+        return "fifaspecial";
+      }
+      if (target.includes("viki") || target.includes("kdrama") || target.includes("korean drama") || target.includes("k-drama") || target.includes("k drama")) {
+        return "kdrama";
+      }
+      if (target.includes("kids") || target.includes("cartoon") || target.includes("disney") || target.includes("nick") || target.includes("pogo") || target.includes("hungama") || target.includes("sonic") || target.includes("discovery kids") || target.includes("anime") || target.includes("toon") || target.includes("baby") || target.includes("animation")) {
+        return "Kids";
+      }
+      if (target.includes("sport") || target.includes("espn") || target.includes("bein") || target.includes("cricket") || target.includes("ipl") || target.includes("bpl") || target.includes("t20") || target.includes("football") || target.includes("premier league") || target.includes("laliga") || target.includes("fifa") || target.includes("ten sports") || target.includes("sony sports") || target.includes("star sports") || target.includes("cazetv") || target.includes("caze tv") || target.includes("willow") || target.includes("eurosport") || target.includes("sky sports") || target.includes("arena sport")) {
+        return "Sports";
+      }
+      if (target.includes("news") || target.includes("khabor") || target.includes("bbc") || target.includes("somoy") || target.includes("cnn") || target.includes("al jazeera") || target.includes("reuters")) {
+        return "News";
+      }
+      if (target.includes("movie") || target.includes("cinema") || target.includes("star gold") || target.includes("hbo") || target.includes("cine")) {
+        return "Movies";
+      }
+      return "Entertainment";
+    }
+
+    function detectCountry(name, group) {
+      const target = (name + " " + group).toLowerCase();
+      if (target.includes("bangladesh") || target.includes("bd ") || target.includes("gtv")) return "Bangladesh";
+      if (target.includes("india") || target.includes("star sports") || target.includes("colors") || target.includes("sony")) return "India";
+      if (target.includes("brazil") || target.includes("sportv")) return "Brazil";
+      if (target.includes("united kingdom") || target.includes("uk ") || target.includes("bbc")) return "United Kingdom";
+      if (target.includes("united states") || target.includes("usa") || target.includes("hbo")) return "United States";
+      return "Other";
+    }
+
+    // Stream connectivity validator loop
+    async function checkStreamPlayable(url, timeoutMs = 5000) {
+      if (!url) return false;
+      if (url.includes('youtube.com') || url.includes('youtu.be') || url.includes('mediatailor.us-east-1.amazonaws.com')) return true;
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(url, { method: 'GET', signal: controller.signal, credentials: 'omit' });
+        clearTimeout(id);
+        return response.ok;
+      } catch (err) {
+        clearTimeout(id);
+        return false;
+      }
+    }
+
+    // Verification engine with integrated priority channel skip checks and loading percentage calculations
+    async function verifyChannels(candidates) {
+      const verified = [];
+      const premiumIds = premiumChannels.map(c => c.id);
+
+      // Pre-add all premium channels directly to bypass verification delays
+      candidates.forEach(ch => {
+        if (premiumIds.includes(ch.id)) {
+          verified.push({ ...ch });
+        }
+      });
+
+      allChannels = [...verified];
+      sortChannels();
+      renderTVShelves();
+      if (activeView === 'channels' || activeView === 'favorites') renderTVGrid();
+
+      const total = candidates.length;
+      let processed = 0;
+      const concurrency = 25;
+      let currentIndex = 0;
+
+      // Internal Progress updating controller
+      function updateProgressUI() {
+        processed++;
+        const percent = Math.min(100, Math.round((processed / total) * 100));
+
+        // Updates startup splash loader status
+        const progInfo = document.getElementById('loader-progress-info');
+        if (progInfo) {
+          progInfo.innerText = `Validating: ${processed} / ${total} (${percent}%)`;
+        }
+
+        // Updates persistent bottom micro panel status
+        const bgText = document.getElementById('bg-loading-text');
+        const bgPercent = document.getElementById('bg-loading-percent');
+        const bgBar = document.getElementById('bg-loading-status-bar');
+
+        if (bgText) {
+          bgText.innerText = `Validating channels: ${processed} / ${total} (${verified.length} verified)`;
+        }
+        if (bgPercent) {
+          bgPercent.innerText = `${percent}%`;
+        }
+
+        if (processed >= total) {
+          setTimeout(() => {
+            if (bgBar) bgBar.style.opacity = '0.4'; // Dims bar upon finished validation
+            if (bgText) bgText.innerText = `${verified.length} verified feeds live`;
+          }, 2000);
+        }
+      }
+
+      async function worker() {
+        while (currentIndex < candidates.length) {
+          const ch = candidates[currentIndex++];
+          if (!ch) break;
+          
+          if (premiumIds.includes(ch.id)) {
+            updateProgressUI();
+            continue;
+          }
+
+          let workingUrls = [];
+          for (const srv of ch.urls) {
+            const isPlayable = await checkStreamPlayable(srv.url, 5000);
+            if (isPlayable) workingUrls.push(srv);
+          }
+
+          if (workingUrls.length > 0) {
+            const verifiedChannel = { ...ch, urls: workingUrls };
+            const existingIdx = verified.findIndex(v => v.id === ch.id);
+            if (existingIdx === -1) {
+              verified.push(verifiedChannel);
+            } else {
+              verified[existingIdx] = verifiedChannel;
+            }
+            allChannels = [...verified];
+            sortChannels();
+            renderTVShelves();
+            if (activeView === 'channels' || activeView === 'favorites') renderTVGrid();
+          }
+          updateProgressUI();
+        }
+      }
+
+      const workers = Array.from({ length: concurrency }, worker);
+      await Promise.all(workers);
+    }
+
+    // Channel Sorting Engine giving "sportv-hd" and "pmr-tv" absolute top priorities
+    function sortChannels() {
+      allChannels.sort((a, b) => {
+        const premiumIds = [
+          "sportv-hd", 
+          "pmr-tv", 
+          "rakuten-viki", 
+          "caze-tv", 
+          "ptv-sports", 
+          "somoy-tv", 
+          "btv"
+        ];
+        const isAPremium = premiumIds.includes(a.id);
+        const isBPremium = premiumIds.includes(b.id);
+        if (isAPremium && !isBPremium) return -1;
+        if (!isAPremium && isBPremium) return 1;
+        if (isAPremium && isBPremium) return premiumIds.indexOf(a.id) - premiumIds.indexOf(b.id);
+
+        const isA_Fifa = "fifaspecial" === a.detectedCategory;
+        const isB_Fifa = "fifaspecial" === b.detectedCategory;
+        if (isA_Fifa && !isB_Fifa) return -1;
+        if (!isA_Fifa && isB_Fifa) return 1;
+
+        const isA_Kids = "Kids" === a.detectedCategory;
+        const isB_Kids = "Kids" === b.detectedCategory;
+        if (isA_Kids && !isB_Kids) return -1;
+        if (!isA_Kids && isB_Kids) return 1;
+        return a.name.localeCompare(b.name);
+      });
+    }
+
+    // High efficiency playlist parser
+    function parsePlaylist(rawText) {
+      const lines = rawText.split('\n');
+      const seenUrls = new Set();
+      const mergedMap = new Map();
+
+      premiumChannels.forEach(ch => {
+        const signature = ch.name.trim().toLowerCase().replace(/[^a-zA-Z0-9]/g, '');
+        mergedMap.set(signature, { ...ch, urls: [...ch.urls] });
+        seenUrls.add(ch.urls[0].url.toLowerCase().trim());
+      });
+
+      let currentChannel = null;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (line.startsWith('#EXTINF:')) {
+          const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+          const groupMatch = line.match(/group-title="([^"]*)"/i);
+          const commaIndex = line.lastIndexOf(',');
+          const displayName = commaIndex !== -1 ? line.substring(commaIndex + 1).trim() : 'Unnamed Stream';
+          const groupTitle = groupMatch && groupMatch[1] ? groupMatch[1] : 'General';
+
+          currentChannel = {
+            name: displayName,
+            logo: logoMatch ? logoMatch[1] : '',
+            group: groupTitle,
+            detectedCategory: detectCategory(displayName, groupTitle),
+            detectedCountry: detectCountry(displayName, groupTitle)
+          };
+        } else if (line.startsWith('http') && currentChannel) {
+          currentChannel.url = line;
+          const cleanUrl = line.toLowerCase().trim();
+          if (!seenUrls.has(cleanUrl)) {
+            seenUrls.add(cleanUrl);
+            
+            // Assign deterministic ID
+            currentChannel.id = generateStableId(currentChannel.name, currentChannel.url);
+            
+            const signature = currentChannel.name.trim().toLowerCase().replace(/[^a-zA-Z0-9]/g, '');
+            if (mergedMap.has(signature)) {
+              const existing = mergedMap.get(signature);
+              existing.urls.push({ name: `Server ${existing.urls.length + 1}`, url: currentChannel.url });
+            } else {
+              currentChannel.urls = [{ name: "Server 1", url: currentChannel.url }];
+              mergedMap.set(signature, currentChannel);
+            }
+          }
+          currentChannel = null;
+        }
+      }
+
+      allChannels = Array.from(mergedMap.values());
+      sortChannels();
+
+      renderTVShelves();
+      renderTVGrid();
+
+      const loaderStatus = document.getElementById('loader-status');
+      if (loaderStatus) loaderStatus.innerText = "LOADING ALL CHANNELS...";
+
+      verifyChannels(allChannels);
+
+      setTimeout(() => {
+        const loader = document.getElementById('tv-init-loader');
+        if (loader) {
+          loader.style.opacity = '0';
+          setTimeout(() => { loader.style.display = 'none'; }, 500);
+        }
+      }, 1500);
+    }
+
+    // Dynamic country bubble generation
+    function buildCircularFilters() {
+      const mount = document.getElementById('shelf-countries-mount');
+      mount.innerHTML = '';
+      
+      const countriesList = [
+        { name: "All", code: "all", flag: "pmrishere-logo.png" },
+        { name: "Brazil", code: "brazil", flag: getFlagUrl("Brazil") },
+        { name: "Argentina", code: "argentina", flag: getFlagUrl("Argentina") },
+        { name: "Germany", code: "germany", flag: getFlagUrl("Germany") },
+        { name: "Spain", code: "spain", flag: getFlagUrl("Spain") },
+        { name: "Portugal", code: "portugal", flag: getFlagUrl("Portugal") },
+        { name: "France", code: "france", flag: getFlagUrl("France") },
+        { name: "England", code: "england", flag: getFlagUrl("England") }
+      ];
+
+      countriesList.forEach(c => {
+        const item = document.createElement('div');
+        item.className = `circle-card ${activeSportsFilter === c.code ? 'active' : ''}`;
+        item.setAttribute('onclick', `setSportsFilter('${c.code}', this)`);
+        item.innerHTML = `<img src="${c.flag}" alt="${c.name}">`;
+        mount.appendChild(item);
+      });
+    }
+
+    // Tapping countries filters matches and updates shelves
+    function setSportsFilter(code, element) {
+      activeSportsFilter = code.toLowerCase().trim();
+      buildCircularFilters();
+      renderTVShelves();
+      
+      const shelf = document.getElementById('shelf-matches-mount');
+      if (shelf) {
+        shelf.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    // Category navigation routing
+    function navigateTab(tabKey, element) {
+      document.querySelectorAll('.nav-bubble-pill').forEach(pill => pill.classList.remove('active'));
+      if (element) {
+        element.classList.add('active');
+        element.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+
+      const gridView = document.getElementById('tv-view-grid');
+      const homeView = document.getElementById('tv-view-home');
+      const searchBlock = document.getElementById('search-input-wrapper-block');
+
+      if (tabKey === 'home') {
+        homeView.style.display = 'block';
+        gridView.style.display = 'none';
+        activeView = 'home';
+      } else if (tabKey === 'all' || tabKey === 'Kids' || tabKey === 'Sports' || tabKey === 'News' || tabKey === 'Movies' || tabKey === 'Entertainment' || tabKey === 'kdrama' || tabKey === 'fifaspecial') {
+        homeView.style.display = 'none';
+        gridView.style.display = 'block';
+        searchBlock.style.display = 'none';
+        activeView = 'channels';
+        activeFilterCategory = tabKey;
+        renderTVGrid();
+      } else if (tabKey === 'favorites') {
+        homeView.style.display = 'none';
+        gridView.style.display = 'block';
+        searchBlock.style.display = 'none';
+        activeView = 'favorites';
+        renderTVGrid();
+      } else if (tabKey === 'search') {
+        homeView.style.display = 'none';
+        gridView.style.display = 'block';
+        searchBlock.style.display = 'block';
+        activeView = 'channels';
+        activeFilterCategory = 'all';
+        renderTVGrid();
+        setTimeout(() => {
+          const input = document.getElementById('tv-search-field');
+          if (input) input.focus();
+        }, 150);
+      }
+    }
+
+    // Populate shelves
+    function renderTVShelves() {
+      const matchesShelf = document.getElementById('shelf-matches-mount');
+      matchesShelf.innerHTML = '';
+
+      let filteredMatches = MASTER_MATCHES_DATABASE.filter(match => {
+        const stateObj = getMatchState(match);
+        if (stateObj.state === 'FINISHED') return false;
+        if (activeSportsFilter === 'all') return true;
+        const matchTitleStr = getMatchTitle(match).toLowerCase();
+        return matchTitleStr.includes(activeSportsFilter);
+      });
+
+      if (filteredMatches.length === 0) {
+        matchesShelf.innerHTML = `<div style="padding: 20px; color: var(--text-muted); font-size:11px;">No scheduled fixtures found.</div>`;
+      } else {
+        filteredMatches.slice(0, 24).forEach(match => {
+          const teams = parseMatchTeams(match);
+          const card = document.createElement('div');
+          
+          const stateObj = getMatchState(match);
+          const isLive = stateObj.state === 'LIVE';
+
+          card.className = `match-card ${isLive ? 'live-active' : ''}`;
+          card.setAttribute('onclick', `handleMatchCardTap('${match.id}')`);
+
+          card.innerHTML = `
+            <div class="match-card-top">
+              <span class="card-badge">${stateObj.state}</span>
+            </div>
+            <div class="match-visuals">
+              <img class="card-flag" src="${teams.flag1}" alt="">
+              <span class="vs-text">VS</span>
+              <img class="card-flag" src="${teams.flag2}" alt="">
+            </div>
+            <div>
+              <div class="card-meta-title">${teams.team1} vs ${teams.team2}</div>
+              <div class="card-meta-time">${formatToBDT(match.utcDate)}</div>
+            </div>
+          `;
+          matchesShelf.appendChild(card);
+        });
+      }
+
+      const channelsShelf = document.getElementById('shelf-channels-mount');
+      channelsShelf.innerHTML = '';
+
+      allChannels.slice(0, 10).forEach(ch => {
+        const card = document.createElement('div');
+        card.className = 'channel-card';
+        card.setAttribute('onclick', `handleChannelCardTap(${JSON.stringify(ch)})`);
+
+        const isFav = favorites.includes(ch.id);
+        card.innerHTML = `
+          <div class="fav-star-btn ${isFav ? 'is-fav' : ''}" onclick="toggleFavoriteDirect(event, '${ch.id}')">★</div>
+          <div class="channel-logo-container">
+            <img src="${ch.logo || 'pmrishere-logo.png'}" onerror="this.src='pmrishere-logo.png'">
+          </div>
+          <div class="channel-title">${ch.name}</div>
+        `;
+        channelsShelf.appendChild(card);
+      });
+    }
+
+    // Populate TV dynamic grid
+    function renderTVGrid() {
+      const mount = document.getElementById('channels-grid-mount');
+      mount.innerHTML = '';
+
+      let filtered = allChannels.filter(ch => {
+        if (searchQuery) {
+          const check = (ch.name + " " + ch.detectedCountry + " " + ch.detectedCategory).toLowerCase();
+          if (!check.includes(searchQuery)) return false;
+        }
+        if (activeView === 'favorites' && !favorites.includes(ch.id)) return false;
+        if (activeView === 'channels' && activeFilterCategory !== 'all' && ch.detectedCategory.toLowerCase() !== activeFilterCategory.toLowerCase()) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        mount.innerHTML = `<div style="grid-column: span 3; text-align:center; padding: 40px; color: var(--text-muted); font-size:11px;">No active channels in this view.</div>`;
+        return;
+      }
+
+      filtered.forEach(ch => {
+        const card = document.createElement('div');
+        card.className = 'channel-card';
+        card.setAttribute('onclick', `playTVChannel(${JSON.stringify(ch)})`);
+
+        const isFav = favorites.includes(ch.id);
+        card.innerHTML = `
+          <div class="fav-star-btn ${isFav ? 'is-fav' : ''}" onclick="toggleFavoriteDirect(event, '${ch.id}')">★</div>
+          <div class="channel-logo-container">
+            <img src="${ch.logo || 'pmrishere-logo.png'}" onerror="this.src='pmrishere-logo.png'">
+          </div>
+          <div class="channel-title">${ch.name}</div>
+        `;
+        mount.appendChild(card);
+      });
+    }
+
+    // Update Hero Banner Details
+    function updateHeroSection(match) {
+      activeHeroMatchId = match.id;
+      const teams = parseMatchTeams(match);
+      document.getElementById('hero-title').innerText = `${teams.team1} vs ${teams.team2}`;
+      document.getElementById('hero-meta-time').innerText = formatToBDT(match.utcDate);
+      
+      const graphics = document.getElementById('hero-graphics-mount');
+      graphics.innerHTML = `
+        <div style="display:flex; align-items:center; gap:8px;">
+          <img style="width:44px; height:26px; border-radius:4px; object-fit:cover;" src="${teams.flag1}">
+          <span style="font-family:'Orbitron'; font-size:11px; font-weight:900;">VS</span>
+          <img style="width:44px; height:26px; border-radius:4px; object-fit:cover;" src="${teams.flag2}">
+        </div>
+      `;
+
+      document.getElementById('hero-primary-btn').setAttribute('onclick', `playMatchStream('${match.targetCh}')`);
+      document.getElementById('hero-secondary-btn').setAttribute('onclick', `toggleFavoriteMatch('${match.targetCh}')`);
+      
+      const isFav = favorites.includes(match.targetCh);
+      document.getElementById('hero-secondary-btn').innerText = isFav ? "Remove Favorite" : "Add Favorite";
+
+      updateHeroCountdown();
+    }
+
+    // Sets up Showcase layout when targeting static channels
+    function updateHeroSectionWithChannel(ch) {
+      activeHeroMatchId = null; 
+      
+      const badge = document.getElementById('hero-badge');
+      badge.innerText = 'LIVE BROADCAST';
+      badge.style.background = 'rgba(26, 152, 255, 0.15)';
+      badge.style.borderColor = 'rgba(26, 152, 255, 0.3)';
+      badge.style.color = 'var(--accent-blue)';
+
+      const countdownWrap = document.getElementById('hero-countdown-wrap');
+      if (countdownWrap) countdownWrap.style.display = 'none';
+
+      document.getElementById('hero-title').innerText = ch.name;
+      document.getElementById('hero-meta-time').innerText = `FEED ONLINE`;
+
+      const graphics = document.getElementById('hero-graphics-mount');
+      graphics.innerHTML = `
+        <img style="max-height:55px; max-width:90px; object-fit:contain;" src="${ch.logo || 'pmrishere-logo.png'}" onerror="this.src='pmrishere-logo.png'">
+      `;
+
+      document.getElementById('hero-primary-btn').setAttribute('onclick', `playTVChannel(${JSON.stringify(ch)})`);
+      document.getElementById('hero-secondary-btn').setAttribute('onclick', `toggleFavoriteMatch('${ch.id}')`);
+      
+      const isFav = favorites.includes(ch.id);
+      document.getElementById('hero-secondary-btn').innerText = isFav ? "Remove Favorite" : "Add Favorite";
+    }
+
+    // Touch navigation routers
+    function handleMatchCardTap(matchId) {
+      const match = MASTER_MATCHES_DATABASE.find(m => m.id === matchId);
+      if (match) {
+        updateHeroSection(match);
+        playMatchStream(match.targetCh);
+      }
+    }
+
+    // Updates Hero banner and plays stream on card tap
+    function handleChannelCardTap(ch) {
+      updateHeroSectionWithChannel(ch);
+      playTVChannel(ch);
+    }
+
+    function toggleFavoriteMatch(id) {
+      const index = favorites.indexOf(id);
+      if (index === -1) {
+        favorites.push(id);
+      } else {
+        favorites.splice(index, 1);
+      }
+      localStorage.setItem('pmr_favs_v2', JSON.stringify(favorites));
+      
+      const btn = document.getElementById('hero-secondary-btn');
+      btn.innerText = favorites.includes(id) ? "Remove Favorite" : "Add Favorite";
+      if (activeView === 'favorites') renderTVGrid();
+    }
+
+    // Playback Controller Pipelines
+    let activePlayingChannel = null;
+    let isPlayerLocked = false;
+    let aspectRatios = ['contain', 'fill', 'cover'];
+    let activeAspectIdx = 0;
+
+    function playMatchStream(targetChId) {
+      const channel = premiumChannels.find(c => c.id === targetChId) || allChannels.find(c => c.id === targetChId);
+      if (channel) {
+        playTVChannel(channel);
+      } else {
+        alert("This live server is warming up. Please try another channel from the dynamic shelves below!");
+      }
+    }
+
+    function playTVChannel(channel, serverIdx = 0) {
+      activePlayingChannel = channel;
+      
+      window.history.pushState({ page: 'player' }, '', '');
+
+      const playerView = document.getElementById('tv-player-view');
+      playerView.classList.add('active');
+      document.getElementById('tv-player-loader').style.display = 'flex';
+      
+      document.getElementById('player-hud-title').innerText = channel.name;
+      document.getElementById('player-hud-meta').innerText = `${channel.detectedCategory} | Server ${serverIdx + 1}`;
+
+      try {
+        if (playerView.requestFullscreen) {
+          playerView.requestFullscreen();
+        } else if (playerView.webkitRequestFullscreen) {
+          playerView.webkitRequestFullscreen();
+        }
+      } catch(err) {}
+
+      const srvSelect = document.getElementById('player-hud-server-selector');
+      srvSelect.innerHTML = '';
+      channel.urls.forEach((srv, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.innerText = srv.name;
+        if (idx === serverIdx) opt.selected = true;
+        srvSelect.appendChild(opt);
+      });
+
+      const url = channel.urls[serverIdx].url;
+      const isYt = url.includes('youtube.com') || url.includes('youtu.be');
+      const isTs = url.toLowerCase().includes('.ts');
+
+      const hlsPl = document.getElementById('tv-hls-player');
+      const ytPl = document.getElementById('tv-yt-player');
+
+      // Reset active instances
+      if (window.tvHlsDriver) {
+        window.tvHlsDriver.destroy();
+        window.tvHlsDriver = null;
+      }
+      if (window.tvMpegtsPlayer) {
+        window.tvMpegtsPlayer.destroy();
+        window.tvMpegtsPlayer = null;
+      }
+
+      if (isYt) {
+        hlsPl.style.display = 'none';
+        hlsPl.pause();
+        ytPl.style.display = 'block';
+
+        let embedUrl = url;
+        if (url.includes('watch?v=')) {
+          const vId = url.split('v=')[1].split('&')[0];
+          embedUrl = `https://www.youtube.com/embed/${vId}?autoplay=1`;
+        }
+        ytPl.src = embedUrl;
+
+        setTimeout(() => {
+          document.getElementById('tv-player-loader').style.display = 'none';
+        }, 1500);
+      } else if (isTs) {
+        ytPl.style.display = 'none';
+        ytPl.src = '';
+        hlsPl.style.display = 'block';
+
+        if (typeof mpegts !== 'undefined' && mpegts.getFeatureList().mseLivePlayback) {
+          try {
+            const player = mpegts.createPlayer({
+              type: 'mse',
+              isLive: true,
+              url: url
+            }, {
+              enableWorker: true,
+              enableStashBuffer: false,
+              liveBufferLatencyChasing: true
+            });
+            window.tvMpegtsPlayer = player;
+            player.attachMediaElement(hlsPl);
+            player.load();
+            player.play().catch(e => console.log("mpegts.js play failed", e));
+            
+            setTimeout(() => {
+              document.getElementById('tv-player-loader').style.display = 'none';
+            }, 800);
+          } catch (err) {
+            console.error("mpegts.js initialization error, falling back to native", err);
+            hlsPl.src = url;
+            hlsPl.play().catch(e => console.log("Native player fallback failure", e));
+            document.getElementById('tv-player-loader').style.display = 'none';
+          }
+        } else {
+          // Native fallback (Safari or mobile browsers with native TS support)
+          hlsPl.src = url;
+          hlsPl.play().catch(e => console.log("Native direct play failure", e));
+          document.getElementById('tv-player-loader').style.display = 'none';
+        }
+      } else {
+        ytPl.style.display = 'none';
+        ytPl.src = '';
+        hlsPl.style.display = 'block';
+
+        if (Hls.isSupported()) {
+          const hls = new Hls({ maxBufferLength: 8, enableWorker: true, lowLatencyMode: true });
+          window.tvHlsDriver = hls;
+          hls.loadSource(url);
+          hls.attachMedia(hlsPl);
+          
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            hlsPl.play().catch(e => console.log("Direct tap allowed"));
+            document.getElementById('tv-player-loader').style.display = 'none';
+          });
+        } else if (hlsPl.canPlayType('application/vnd.apple.mpegurl')) {
+          hlsPl.src = url;
+          hlsPl.addEventListener('loadedmetadata', () => {
+            hlsPl.play();
+            document.getElementById('tv-player-loader').style.display = 'none';
+          });
+        }
+      }
+
+      showPlayerHUDTemporary();
+    }
+
+    function switchTVPlayerServer(index) {
+      if (activePlayingChannel) {
+        playTVChannel(activePlayingChannel, parseInt(index));
+      }
+    }
+
+    // Handles searches in the grid view
+    function handleTVSearch(val) {
+      searchQuery = val.toLowerCase().trim();
+      renderTVGrid();
+    }
+
+    // Screen Exit Operations
+    function closeTVPlayer() {
+      try {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } catch(err) {}
+
+      const hlsPl = document.getElementById('tv-hls-player');
+      const ytPl = document.getElementById('tv-yt-player');
+      hlsPl.pause();
+      hlsPl.src = '';
+      ytPl.src = '';
+      
+      if (window.tvHlsDriver) {
+        window.tvHlsDriver.destroy();
+        window.tvHlsDriver = null;
+      }
+      if (window.tvMpegtsPlayer) {
+        window.tvMpegtsPlayer.destroy();
+        window.tvMpegtsPlayer = null;
+      }
+      document.getElementById('tv-player-view').classList.remove('active');
+    }
+
+    let hudTimer;
+    const hud = document.getElementById('player-hud-overlay');
+
+    function showHUD() {
+      hud.classList.add('visible');
+      resetHUDTimer();
+    }
+
+    function hideHUD() {
+      if (isPlayerLocked) return;
+      hud.classList.remove('visible');
+    }
+
+    function resetHUDTimer() {
+      clearTimeout(hudTimer);
+      hudTimer = setTimeout(() => {
+        hideHUD();
+      }, 6000); // exactly 6 seconds vanish auto
+    }
+
+    // Keep controls active during direct hover/touch interaction 
+    hud.addEventListener('mousemove', resetHUDTimer);
+    hud.addEventListener('touchstart', resetHUDTimer, {passive: true});
+    hud.addEventListener('click', resetHUDTimer);
+
+    // Advanced Netflix Video Player Control Functions
+    function cycleAspectRatio() {
+      activeAspectIdx = (activeAspectIdx + 1) % aspectRatios.length;
+      const currentMode = aspectRatios[activeAspectIdx];
+      const hlsPl = document.getElementById('tv-hls-player');
+      const ytPl = document.getElementById('tv-yt-player');
+      
+      hlsPl.style.objectFit = currentMode;
+      ytPl.style.objectFit = currentMode;
+      
+      const aspectBtn = document.getElementById('hud-aspect-btn');
+      let label = "📺 Fit";
+      if (currentMode === 'fill') label = "📺 Stretch";
+      if (currentMode === 'cover') label = "📺 Zoom";
+      aspectBtn.innerHTML = label;
+    }
+
+    function togglePlayerLock() {
+      isPlayerLocked = !isPlayerLocked;
+      const lockBtn = document.getElementById('hud-lock-btn');
+      if (isPlayerLocked) {
+        hud.classList.add('locked-layout');
+        lockBtn.innerHTML = '🔒 Locked';
+      } else {
+        hud.classList.remove('locked-layout');
+        lockBtn.innerHTML = '🔓 Lock';
+      }
+      showHUD();
+    }
+
+    function togglePlayPause() {
+      const hlsPl = document.getElementById('tv-hls-player');
+      const playIcon = document.getElementById('play-pause-icon');
+      if (hlsPl.paused) {
+        hlsPl.play().catch(e => console.log(e));
+        playIcon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+      } else {
+        hlsPl.pause();
+        playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+      }
+    }
+
+    function skipTime(seconds) {
+      const hlsPl = document.getElementById('tv-hls-player');
+      if (hlsPl && (!isNaN(hlsPl.duration) || hlsPl.currentTime > 0)) {
+        hlsPl.currentTime += seconds;
+      }
+    }
+
+    function toggleMute() {
+      const hlsPl = document.getElementById('tv-hls-player');
+      const volIcon = document.getElementById('volume-icon');
+      hlsPl.muted = !hlsPl.muted;
+      if (hlsPl.muted) {
+        volIcon.innerHTML = '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.21.05-.42.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>';
+      } else {
+        volIcon.innerHTML = '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>';
+      }
+    }
+
+    function handleProgressBarClick(e) {
+      const hlsPl = document.getElementById('tv-hls-player');
+      if (hlsPl.duration && !isNaN(hlsPl.duration) && isFinite(hlsPl.duration)) {
+        const container = document.getElementById('player-progress-container');
+        const rect = container.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const pct = clickX / rect.width;
+        hlsPl.currentTime = pct * hlsPl.duration;
+      }
+    }
+
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      return String(m).padStart(2, '0') + ":" + String(s).padStart(2, '0');
+    }
+
+    // Active Buffering states & Seek Progress Sync listeners
+    const mainVideoDriver = document.getElementById('tv-hls-player');
+    mainVideoDriver.addEventListener('timeupdate', () => {
+      const progressBar = document.getElementById('player-progress-bar');
+      const timeDisplay = document.getElementById('player-time-display');
+      if (mainVideoDriver.duration && !isNaN(mainVideoDriver.duration) && isFinite(mainVideoDriver.duration)) {
+        const pct = (mainVideoDriver.currentTime / mainVideoDriver.duration) * 100;
+        progressBar.style.width = pct + '%';
+        timeDisplay.innerText = formatTime(mainVideoDriver.currentTime) + " / " + formatTime(mainVideoDriver.duration);
+      } else {
+        progressBar.style.width = '100%';
+        timeDisplay.innerText = 'LIVE';
+      }
+    });
+
+    mainVideoDriver.addEventListener('playing', () => {
+      document.getElementById('tv-player-loader').style.display = 'none';
+    });
+
+    mainVideoDriver.addEventListener('play', () => {
+      document.getElementById('play-pause-icon').innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+    });
+
+    mainVideoDriver.addEventListener('pause', () => {
+      document.getElementById('play-pause-icon').innerHTML = '<path d="M8 5v14l11-7z"/>';
+    });
+
+    // Double-tap to seek interaction loop with HUD Toast Notification
+    let lastPlayerTapTime = 0;
+
+    function handlePlayerScreenTap(clientX) {
+      if (isPlayerLocked) return;
+      const currentTimeStamp = Date.now();
+      if (currentTimeStamp - lastPlayerTapTime < 300) {
+        const totalScreenWidth = window.innerWidth;
+        if (clientX < totalScreenWidth / 2) {
+          skipTime(-10);
+          showFloatingToast("⏪ -10s");
+        } else {
+          skipTime(10);
+          showFloatingToast("⏩ +10s");
+        }
+      } else {
+        if (hud.classList.contains('visible')) {
+          hideHUD();
+        } else {
+          showHUD();
+        }
+      }
+      lastPlayerTapTime = currentTimeStamp;
+    }
+
+    // Capture background clicks and taps strictly on non-control elements
+    document.getElementById('tv-player-view').addEventListener('click', (e) => {
+      if (e.target.closest('#player-hud-overlay') || e.target.closest('#tv-player-loader')) {
+        return;
+      }
+      handlePlayerScreenTap(e.clientX);
+    });
+
+    document.getElementById('tv-player-view').addEventListener('touchend', (e) => {
+      if (e.target.closest('#player-hud-overlay') || e.target.closest('#tv-player-loader')) {
+        return;
+      }
+      const touchX = e.changedTouches[0].clientX;
+      handlePlayerScreenTap(touchX);
+      e.preventDefault(); // Prevents touch events from triggering synthetic click sequences
+    });
+
+    // Unified background click retracts sidebar/menus
+    document.getElementById('tv-view-home').addEventListener('click', (e) => {
+      const scrollTrack = document.getElementById('pills-scroll-track');
+      if (scrollTrack && !e.target.closest('#pills-scroll-track')) {
+        // Automatically scroll category filter pills back to view if scrolled away
+        scrollTrack.scrollTo({ left: 0, behavior: 'smooth' });
+      }
+    });
+
+    function showPlayerHUDTemporary() {
+      showHUD();
+    }
+
+    function showFloatingToast(text) {
+      const toast = document.createElement('div');
+      toast.style.position = 'absolute';
+      toast.style.top = '50%';
+      toast.style.left = '50%';
+      toast.style.transform = 'translate(-50%, -50%)';
+      toast.style.background = 'rgba(0,0,0,0.85)';
+      toast.style.color = 'var(--accent-cyan)';
+      toast.style.padding = '10px 22px';
+      toast.style.borderRadius = '20px';
+      toast.style.fontFamily = 'Orbitron';
+      toast.style.fontSize = '12px';
+      toast.style.fontWeight = '800';
+      toast.style.zIndex = '999999';
+      toast.style.pointerEvents = 'none';
+      toast.style.transition = 'opacity 0.4s ease';
+      toast.style.opacity = '1';
+      document.getElementById('tv-player-view').appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 400);
+      }, 700);
+    }
+  </script>
+</body>
+</html>
